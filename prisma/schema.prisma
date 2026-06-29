@@ -1,0 +1,67 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+}
+
+enum PostStatus {
+  PENDING
+  PUBLISHING
+  PUBLISHED
+  FAILED
+}
+
+model User {
+  id                String     @id @default(cuid())
+  telegramId        BigInt     @unique
+  telegramUsername  String?
+  displayName       String
+
+  // Credentials (AES-256 encrypted)
+  instagramLogin    String?
+  instagramPassword String?
+  youtubeLogin      String?
+  youtubePassword   String?
+  tgBotToken        String?
+  tgChannelUsername String?
+
+  // Set by admin after manual Publora account creation
+  publoraApiKey     String?
+  publoraUserId     String?
+
+  status    UserStatus @default(PENDING)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  posts Post[]
+
+  @@map("users")
+}
+
+model Post {
+  id           String     @id @default(cuid())
+  userId       String
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  postGroupId  String?
+  content      String
+  platforms    String[]
+  videoName    String?
+
+  status       PostStatus @default(PENDING)
+  errorMessage String?
+
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@map("posts")
+}

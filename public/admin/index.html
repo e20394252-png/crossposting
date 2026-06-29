@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CrossPoster Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a12;--s1:#13131f;--s2:#1c1c2e;--s3:#25253a;--accent:#7c5cfc;--green:#22c55e;--yellow:#f59e0b;--red:#ef4444;--text:#f0f0f8;--text2:#8888aa;--border:rgba(255,255,255,.08);--r:12px}
+*{box-sizing:border-box;margin:0;padding:0}body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+.hidden{display:none!important}
+
+/* Login */
+#login-page{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px}
+.login-box{background:var(--s1);border:1px solid var(--border);border-radius:20px;padding:40px;width:100%;max-width:380px;text-align:center}
+.login-box h1{font-size:24px;margin-bottom:8px}
+.login-box p{color:var(--text2);font-size:14px;margin-bottom:28px}
+.login-box input{width:100%;background:var(--s3);border:1px solid var(--border);border-radius:10px;padding:13px 16px;color:var(--text);font-family:inherit;font-size:15px;outline:none;margin-bottom:14px;transition:.2s}
+.login-box input:focus{border-color:var(--accent)}
+.login-box button{width:100%;padding:14px;background:linear-gradient(135deg,var(--accent),#5e8bff);border:none;border-radius:10px;color:#fff;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer}
+
+/* Layout */
+#admin-page{display:flex;min-height:100vh}
+.sidebar{width:220px;background:var(--s1);border-right:1px solid var(--border);padding:20px;flex-shrink:0;position:fixed;top:0;left:0;height:100vh}
+.sidebar h2{font-size:16px;font-weight:700;margin-bottom:4px}
+.sidebar .sub{font-size:12px;color:var(--text2);margin-bottom:28px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;cursor:pointer;font-size:14px;color:var(--text2);transition:.2s;margin-bottom:4px}
+.nav-item:hover{background:var(--s3);color:var(--text)}
+.nav-item.active{background:rgba(124,92,252,.15);color:var(--accent);font-weight:600}
+.logout-btn{position:absolute;bottom:20px;left:20px;right:20px;padding:10px;background:none;border:1px solid var(--border);border-radius:10px;color:var(--text2);font-family:inherit;font-size:13px;cursor:pointer}
+.logout-btn:hover{border-color:var(--red);color:var(--red)}
+
+.main{margin-left:220px;padding:28px;flex:1}
+.page-title{font-size:22px;font-weight:700;margin-bottom:6px}
+.page-sub{color:var(--text2);font-size:14px;margin-bottom:24px}
+
+/* Stats */
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:28px}
+.stat-card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:20px}
+.stat-val{font-size:28px;font-weight:700;margin-bottom:4px}
+.stat-label{font-size:13px;color:var(--text2)}
+
+/* Table */
+.table-wrap{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.table-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.table-header h3{font-size:15px;font-weight:600}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;padding:12px 16px;font-size:12px;font-weight:600;color:var(--text2);border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:12px 16px;font-size:13px;border-bottom:1px solid rgba(255,255,255,.04);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(255,255,255,.02)}
+
+/* Badge */
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600}
+.badge-active{background:rgba(34,197,94,.15);color:var(--green)}
+.badge-pending{background:rgba(245,158,11,.15);color:var(--yellow)}
+.badge-suspended{background:rgba(239,68,68,.15);color:var(--red)}
+
+/* Buttons */
+.btn{padding:7px 14px;border:none;border-radius:8px;font-family:inherit;font-size:13px;font-weight:500;cursor:pointer;transition:.2s}
+.btn-sm{padding:5px 10px;font-size:12px}
+.btn-accent{background:var(--accent);color:#fff}
+.btn-accent:hover{opacity:.85}
+.btn-outline{background:none;border:1px solid var(--border);color:var(--text2)}
+.btn-outline:hover{border-color:var(--accent);color:var(--accent)}
+.btn-red{background:none;border:1px solid var(--border);color:var(--red)}
+.btn-red:hover{background:rgba(239,68,68,.1)}
+.btn-green{background:rgba(34,197,94,.15);color:var(--green);border:none}
+
+/* Modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px}
+.modal{background:var(--s1);border:1px solid var(--border);border-radius:20px;padding:28px;width:100%;max-width:520px;max-height:90vh;overflow-y:auto}
+.modal h3{font-size:18px;font-weight:700;margin-bottom:20px}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:12px;color:var(--text2);margin-bottom:5px}
+.field input,.field textarea{width:100%;background:var(--s3);border:1px solid var(--border);border-radius:8px;padding:10px 12px;color:var(--text);font-family:inherit;font-size:13px;outline:none}
+.field input:focus,.field textarea:focus{border-color:var(--accent)}
+.cred-box{background:var(--s3);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:12px}
+.cred-row{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:13px}
+.cred-row:last-child{margin-bottom:0}
+.cred-label{color:var(--text2);min-width:120px;font-size:12px}
+.cred-val{font-family:monospace;font-size:13px;word-break:break-all;flex:1}
+.copy-btn{background:none;border:1px solid var(--border);border-radius:6px;padding:3px 8px;color:var(--text2);font-size:11px;cursor:pointer;flex-shrink:0}
+.copy-btn:hover{border-color:var(--accent);color:var(--accent)}
+.modal-actions{display:flex;gap:10px;margin-top:20px}
+.modal-actions .btn{flex:1;padding:12px}
+.section-title{font-size:13px;font-weight:600;color:var(--text2);margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+
+.empty{text-align:center;padding:40px;color:var(--text2);font-size:14px}
+.spinner{display:inline-block;width:16px;height:16px;border:2px solid rgba(255,255,255,.2);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.toast{position:fixed;bottom:24px;right:24px;background:var(--s2);border:1px solid var(--border);padding:12px 18px;border-radius:10px;font-size:13px;z-index:999;opacity:0;transition:.3s;pointer-events:none}
+.toast.show{opacity:1}
+.toast.success{border-color:var(--green);color:var(--green)}
+.toast.error{border-color:var(--red);color:var(--red)}
+</style>
+</head>
+<body>
+
+<!-- Login -->
+<div id="login-page">
+  <div class="login-box">
+    <h1>🛸 CrossPoster</h1>
+    <p>Admin Panel</p>
+    <input type="password" id="login-pass" placeholder="Пароль" onkeydown="if(event.key==='Enter')doLogin()">
+    <button onclick="doLogin()">Войти</button>
+  </div>
+</div>
+
+<!-- Admin -->
+<div id="admin-page" class="hidden">
+  <div class="sidebar">
+    <h2>CrossPoster</h2>
+    <div class="sub">Admin Panel</div>
+    <div class="nav-item active" onclick="showPage('users')" id="nav-users"><span>👥</span> Пользователи</div>
+    <div class="nav-item" onclick="showPage('posts')" id="nav-posts"><span>📋</span> Посты</div>
+    <button class="logout-btn" onclick="logout()">Выйти</button>
+  </div>
+  <div class="main">
+
+    <!-- Users Page -->
+    <div id="page-users">
+      <div class="page-title">Пользователи</div>
+      <div class="page-sub">Управление аккаунтами и Publora API ключами</div>
+      <div class="stats-grid" id="stats-grid">
+        <div class="stat-card"><div class="stat-val">—</div><div class="stat-label">Всего юзеров</div></div>
+        <div class="stat-card"><div class="stat-val">—</div><div class="stat-label">Активных</div></div>
+        <div class="stat-card"><div class="stat-val">—</div><div class="stat-label">Ожидают</div></div>
+      </div>
+      <div class="table-wrap">
+        <div class="table-header"><h3>Список пользователей</h3><button class="btn btn-outline" onclick="loadUsers()">🔄 Обновить</button></div>
+        <div id="users-table"><div class="empty"><div class="spinner"></div></div></div>
+      </div>
+    </div>
+
+    <!-- Posts Page -->
+    <div id="page-posts" class="hidden">
+      <div class="page-title">Все посты</div>
+      <div class="page-sub">История публикаций всех пользователей</div>
+      <div class="table-wrap">
+        <div class="table-header"><h3>Посты</h3><button class="btn btn-outline" onclick="loadPosts()">🔄 Обновить</button></div>
+        <div id="posts-table"><div class="empty"><div class="spinner"></div></div></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- User Modal -->
+<div class="modal-overlay hidden" id="user-modal">
+  <div class="modal">
+    <h3 id="modal-title">Пользователь</h3>
+    <div id="modal-body"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal()">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API = '/admin/api';
+let adminToken = localStorage.getItem('cp_admin_token');
+let currentUserId = null;
+
+// ─── Auth ──────────────────────────────────────────────────────────────────
+if (adminToken) showAdmin();
+
+async function doLogin() {
+  const pass = document.getElementById('login-pass').value;
+  try {
+    const r = await fetch(`${API}/login`, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({password: pass}),
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error);
+    adminToken = d.token;
+    localStorage.setItem('cp_admin_token', adminToken);
+    showAdmin();
+  } catch(e) { showToast(e.message, 'error'); }
+}
+
+function showAdmin() {
+  document.getElementById('login-page').classList.add('hidden');
+  document.getElementById('admin-page').classList.remove('hidden');
+  loadStats();
+  loadUsers();
+}
+
+function logout() {
+  adminToken = null;
+  localStorage.removeItem('cp_admin_token');
+  location.reload();
+}
+
+async function apiFetch(path, opts={}) {
+  const r = await fetch(path, {
+    ...opts,
+    headers: {
+      ...(opts.headers||{}),
+      Authorization: `Bearer ${adminToken}`,
+    },
+  });
+  if (r.status === 401) { logout(); return; }
+  if (!r.ok) { const e = await r.json().catch(()=>({})); throw new Error(e.error||`HTTP ${r.status}`); }
+  return r.json();
+}
+
+// ─── Navigation ────────────────────────────────────────────────────────────
+function showPage(name) {
+  ['users','posts'].forEach(p => {
+    document.getElementById(`page-${p}`).classList.toggle('hidden', p!==name);
+    document.getElementById(`nav-${p}`).classList.toggle('active', p===name);
+  });
+  if (name==='posts') loadPosts();
+}
+
+// ─── Stats ─────────────────────────────────────────────────────────────────
+async function loadStats() {
+  try {
+    const d = await apiFetch(`${API}/stats`);
+    document.getElementById('stats-grid').innerHTML = `
+      <div class="stat-card"><div class="stat-val" style="color:var(--accent)">${d.totalUsers}</div><div class="stat-label">Всего юзеров</div></div>
+      <div class="stat-card"><div class="stat-val" style="color:var(--green)">${d.activeUsers}</div><div class="stat-label">Активных</div></div>
+      <div class="stat-card"><div class="stat-val" style="color:var(--yellow)">${d.pendingUsers}</div><div class="stat-label">Ожидают</div></div>
+    `;
+  } catch {}
+}
+
+// ─── Users ──────────────────────────────────────────────────────────────────
+async function loadUsers() {
+  document.getElementById('users-table').innerHTML = '<div class="empty"><div class="spinner"></div></div>';
+  try {
+    const {users} = await apiFetch(`${API}/users`);
+    if (!users.length) { document.getElementById('users-table').innerHTML = '<div class="empty">Пользователей нет</div>'; return; }
+    document.getElementById('users-table').innerHTML = `
+      <table>
+        <thead><tr>
+          <th>Пользователь</th><th>Telegram ID</th><th>Статус</th><th>Посты</th><th>Publora Key</th><th>Действия</th>
+        </tr></thead>
+        <tbody>${users.map(u => `
+          <tr>
+            <td>
+              <div style="font-weight:600">${esc(u.displayName)}</div>
+              ${u.telegramUsername ? `<div style="color:var(--text2);font-size:12px">@${esc(u.telegramUsername)}</div>` : ''}
+            </td>
+            <td style="font-family:monospace;font-size:12px">${u.telegramId}</td>
+            <td><span class="badge badge-${u.status.toLowerCase()}">${statusLabel(u.status)}</span></td>
+            <td style="color:var(--text2)">${u.postsCount}</td>
+            <td>${u.hasPubloraKey ? '<span style="color:var(--green);font-size:12px">✓ Установлен</span>' : '<span style="color:var(--yellow);font-size:12px">⚠ Не задан</span>'}</td>
+            <td>
+              <button class="btn btn-sm btn-accent" onclick="openUser('${u.id}')">Управление</button>
+            </td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`;
+  } catch(e) { document.getElementById('users-table').innerHTML = `<div class="empty" style="color:var(--red)">${e.message}</div>`; }
+}
+
+// ─── User Modal ─────────────────────────────────────────────────────────────
+async function openUser(id) {
+  currentUserId = id;
+  document.getElementById('user-modal').classList.remove('hidden');
+  document.getElementById('modal-body').innerHTML = '<div class="empty"><div class="spinner"></div></div>';
+  try {
+    const u = await apiFetch(`${API}/users/${id}`);
+    document.getElementById('modal-title').textContent = u.displayName + (u.telegramUsername ? ` (@${u.telegramUsername})` : '');
+    document.getElementById('modal-body').innerHTML = `
+      <div class="section-title">Статус аккаунта</div>
+      <div style="display:flex;gap:8px;margin-bottom:16px">
+        <button class="btn btn-sm btn-green" onclick="setStatus('${id}','ACTIVE')">✓ Активен</button>
+        <button class="btn btn-sm btn-outline" onclick="setStatus('${id}','PENDING')">⏳ Ожидает</button>
+        <button class="btn btn-sm btn-red" onclick="setStatus('${id}','SUSPENDED')">🚫 Заблокировать</button>
+      </div>
+
+      <div class="section-title">Учётные данные (введённые юзером)</div>
+      <div class="cred-box">
+        <div class="cred-row">
+          <span class="cred-label">📸 Instagram логин</span>
+          <span class="cred-val">${esc(u.instagramLogin||'—')}</span>
+          ${u.instagramLogin?`<button class="copy-btn" onclick="copy('${esc(u.instagramLogin)}')">Copy</button>`:''}
+        </div>
+        <div class="cred-row">
+          <span class="cred-label">📸 Instagram пароль</span>
+          <span class="cred-val">${u.instagramPassword?'••••••••':'—'}</span>
+          ${u.instagramPassword?`<button class="copy-btn" onclick="copy('${esc(u.instagramPassword)}')">Copy</button>`:''}
+        </div>
+        <div class="cred-row">
+          <span class="cred-label">▶️ YouTube логин</span>
+          <span class="cred-val">${esc(u.youtubeLogin||'—')}</span>
+          ${u.youtubeLogin?`<button class="copy-btn" onclick="copy('${esc(u.youtubeLogin)}')">Copy</button>`:''}
+        </div>
+        <div class="cred-row">
+          <span class="cred-label">▶️ YouTube пароль</span>
+          <span class="cred-val">${u.youtubePassword?'••••••••':'—'}</span>
+          ${u.youtubePassword?`<button class="copy-btn" onclick="copy('${esc(u.youtubePassword)}')">Copy</button>`:''}
+        </div>
+        <div class="cred-row">
+          <span class="cred-label">✈️ TG Bot Token</span>
+          <span class="cred-val" style="font-size:11px">${u.tgBotToken?u.tgBotToken.slice(0,20)+'…':'—'}</span>
+          ${u.tgBotToken?`<button class="copy-btn" onclick="copy('${esc(u.tgBotToken)}')">Copy</button>`:''}
+        </div>
+        <div class="cred-row">
+          <span class="cred-label">✈️ TG канал</span>
+          <span class="cred-val">${esc(u.tgChannelUsername||'—')}</span>
+        </div>
+      </div>
+
+      <div class="section-title">Publora API Key</div>
+      <div class="field">
+        <label>Вставьте API ключ из Publora (sk_...)</label>
+        <input type="text" id="modal-pubkey" placeholder="sk_kzq5mjw.a1b2c3d4..." value="">
+      </div>
+      <div class="field">
+        <label>Publora User ID (опционально)</label>
+        <input type="text" id="modal-pubid" placeholder="ID пользователя в Publora" value="${esc(u.publoraUserId||'')}">
+      </div>
+      <button class="btn btn-accent" style="width:100%;padding:12px;margin-bottom:8px" onclick="savePubKey('${id}')">
+        💾 Сохранить Publora Key
+      </button>
+      ${u.hasPubloraKey?`<button class="btn btn-red" style="width:100%;padding:10px" onclick="removePubKey('${id}')">🗑 Удалить Publora Key</button>`:''}
+
+      <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border)">
+        <button class="btn btn-red" style="width:100%;padding:10px" onclick="deleteUser('${id}')">🗑 Удалить пользователя</button>
+      </div>
+    `;
+  } catch(e) { document.getElementById('modal-body').innerHTML = `<p style="color:var(--red)">${e.message}</p>`; }
+}
+
+function closeModal() {
+  document.getElementById('user-modal').classList.add('hidden');
+  currentUserId = null;
+}
+
+async function savePubKey(id) {
+  const key = document.getElementById('modal-pubkey').value.trim();
+  if (!key) return showToast('Введите API ключ', 'error');
+  try {
+    await apiFetch(`${API}/users/${id}/key`, {
+      method:'PUT', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({publoraApiKey:key, publoraUserId: document.getElementById('modal-pubid').value.trim()}),
+    });
+    showToast('✅ Ключ сохранён, статус → ACTIVE', 'success');
+    closeModal(); loadUsers(); loadStats();
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+async function removePubKey(id) {
+  if (!confirm('Удалить Publora API Key? Пользователь не сможет публиковать.')) return;
+  try {
+    await apiFetch(`${API}/users/${id}/key`, {method:'DELETE'});
+    showToast('Ключ удалён', 'success');
+    closeModal(); loadUsers();
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+async function setStatus(id, status) {
+  try {
+    await apiFetch(`${API}/users/${id}/status`, {
+      method:'PATCH', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({status}),
+    });
+    showToast('Статус обновлён', 'success');
+    openUser(id); loadUsers(); loadStats();
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+async function deleteUser(id) {
+  if (!confirm('Удалить пользователя и все его посты?')) return;
+  try {
+    await apiFetch(`${API}/users/${id}`, {method:'DELETE'});
+    showToast('Пользователь удалён', 'success');
+    closeModal(); loadUsers(); loadStats();
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+// ─── Posts ──────────────────────────────────────────────────────────────────
+const STATUS_C = {PENDING:'var(--text2)',PUBLISHING:'var(--accent)',PUBLISHED:'var(--green)',FAILED:'var(--red)'};
+const STATUS_L = {PENDING:'⏳ Ожидает',PUBLISHING:'📡 Публикуется',PUBLISHED:'✅ Опубликован',FAILED:'❌ Ошибка'};
+
+async function loadPosts() {
+  document.getElementById('posts-table').innerHTML = '<div class="empty"><div class="spinner"></div></div>';
+  try {
+    const {posts} = await apiFetch(`${API}/posts`);
+    if (!posts.length) { document.getElementById('posts-table').innerHTML = '<div class="empty">Постов нет</div>'; return; }
+    document.getElementById('posts-table').innerHTML = `<table>
+      <thead><tr><th>Дата</th><th>Юзер</th><th>Текст</th><th>Платформы</th><th>Статус</th></tr></thead>
+      <tbody>${posts.map(p=>`<tr>
+        <td style="white-space:nowrap;font-size:12px;color:var(--text2)">${new Date(p.createdAt).toLocaleString('ru')}</td>
+        <td style="font-size:12px">${esc(p.user?.displayName||'—')}</td>
+        <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px">${esc(p.content)}</td>
+        <td style="font-size:11px;color:var(--text2)">${(p.platforms||[]).map(x=>x.split('-')[0]).join(', ')}</td>
+        <td style="color:${STATUS_C[p.status]||'var(--text2)'};font-size:12px;font-weight:600">${STATUS_L[p.status]||p.status}</td>
+      </tr>`).join('')}</tbody></table>`;
+  } catch(e) { document.getElementById('posts-table').innerHTML = `<div class="empty" style="color:var(--red)">${e.message}</div>`; }
+}
+
+// ─── Helpers ────────────────────────────────────────────────────────────────
+function statusLabel(s){return{ACTIVE:'Активен',PENDING:'Ожидает',SUSPENDED:'Заблокирован'}[s]||s}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function copy(text){navigator.clipboard.writeText(text).then(()=>showToast('Скопировано!','success')).catch(()=>{})}
+function showToast(msg,type=''){const el=document.getElementById('toast');el.textContent=msg;el.className=`toast show ${type}`;setTimeout(()=>el.classList.remove('show'),3000)}
+
+document.getElementById('user-modal').addEventListener('click', e => { if(e.target===e.currentTarget) closeModal(); });
+</script>
+</body>
+</html>

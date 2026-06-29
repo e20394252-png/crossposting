@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CrossPoster</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0f14;
+    --surface: #1a1a24;
+    --surface2: #22223a;
+    --accent: #7c5cfc;
+    --accent2: #5e8bff;
+    --success: #22c55e;
+    --warning: #f59e0b;
+    --error: #ef4444;
+    --text: #f0f0f8;
+    --text2: #9090b0;
+    --border: rgba(255,255,255,0.08);
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+  .app { max-width: 480px; margin: 0 auto; padding: 16px; }
+
+  /* Nav */
+  .nav { display: flex; gap: 4px; background: var(--surface); border-radius: 14px; padding: 4px; margin-bottom: 20px; }
+  .nav-btn { flex: 1; padding: 10px 6px; border: none; background: none; color: var(--text2); font-family: inherit; font-size: 13px; font-weight: 500; border-radius: 10px; cursor: pointer; transition: all .2s; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .nav-btn .icon { font-size: 18px; }
+  .nav-btn.active { background: var(--accent); color: #fff; }
+
+  /* Card */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; }
+  .card-title { font-size: 16px; font-weight: 600; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+
+  /* Status badge */
+  .badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+  .badge.active { background: rgba(34,197,94,.15); color: var(--success); }
+  .badge.pending { background: rgba(245,158,11,.15); color: var(--warning); }
+  .badge.suspended { background: rgba(239,68,68,.15); color: var(--error); }
+
+  /* Form */
+  .field { margin-bottom: 14px; }
+  label { display: block; font-size: 13px; color: var(--text2); margin-bottom: 6px; }
+  input, textarea { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; color: var(--text); font-family: inherit; font-size: 14px; outline: none; transition: border-color .2s; }
+  input:focus, textarea:focus { border-color: var(--accent); }
+  textarea { resize: vertical; min-height: 100px; }
+
+  /* Button */
+  .btn { width: 100%; padding: 14px; border: none; border-radius: 12px; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer; transition: all .2s; }
+  .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; }
+  .btn-primary:hover { opacity: .9; transform: translateY(-1px); }
+  .btn-primary:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+  .btn-outline { background: none; border: 1px solid var(--border); color: var(--text2); }
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* Platform checkboxes */
+  .platforms { display: flex; flex-direction: column; gap: 10px; }
+  .platform-item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--surface2); border-radius: 12px; border: 1px solid var(--border); cursor: pointer; transition: border-color .2s; }
+  .platform-item.selected { border-color: var(--accent); background: rgba(124,92,252,.1); }
+  .platform-item input[type=checkbox] { display: none; }
+  .platform-icon { font-size: 22px; }
+  .platform-info { flex: 1; }
+  .platform-name { font-weight: 600; font-size: 14px; }
+  .platform-id { font-size: 12px; color: var(--text2); margin-top: 2px; font-family: monospace; }
+  .check { width: 20px; height: 20px; border: 2px solid var(--border); border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+  .platform-item.selected .check { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  /* Upload zone */
+  .upload-zone { border: 2px dashed var(--border); border-radius: 12px; padding: 32px 20px; text-align: center; cursor: pointer; transition: all .2s; }
+  .upload-zone:hover, .upload-zone.dragover { border-color: var(--accent); background: rgba(124,92,252,.05); }
+  .upload-zone .upload-icon { font-size: 40px; margin-bottom: 10px; }
+  .upload-zone p { color: var(--text2); font-size: 14px; }
+  .upload-zone .file-name { color: var(--accent); font-weight: 600; margin-top: 8px; }
+
+  /* Post history */
+  .post-item { padding: 14px; background: var(--surface2); border-radius: 12px; margin-bottom: 10px; }
+  .post-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .post-content { font-size: 13px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .post-platforms { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .post-platform-tag { background: var(--surface); padding: 3px 8px; border-radius: 6px; font-size: 11px; color: var(--text2); }
+
+  /* Status bar */
+  .status-card { display: flex; align-items: center; gap: 14px; padding: 16px; background: var(--surface2); border-radius: 12px; margin-bottom: 10px; }
+  .status-icon { width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+  .status-icon.ok { background: rgba(34,197,94,.15); }
+  .status-icon.wait { background: rgba(245,158,11,.15); }
+  .status-title { font-weight: 600; font-size: 14px; }
+  .status-sub { font-size: 12px; color: var(--text2); margin-top: 2px; }
+
+  /* Toast */
+  .toast { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); background: var(--surface); border: 1px solid var(--border); padding: 12px 20px; border-radius: 12px; font-size: 14px; z-index: 999; transition: all .3s; opacity: 0; pointer-events: none; white-space: nowrap; }
+  .toast.show { opacity: 1; }
+  .toast.success { border-color: var(--success); color: var(--success); }
+  .toast.error { border-color: var(--error); color: var(--error); }
+
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  .divider { height: 1px; background: var(--border); margin: 16px 0; }
+  .spinner { display: inline-block; width: 18px; height: 18px; border: 2px solid rgba(255,255,255,.3); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loader { text-align: center; padding: 40px; color: var(--text2); }
+
+  .section-header { font-size: 12px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 12px; }
+
+  .connection-warning { background: rgba(245,158,11,.1); border: 1px solid rgba(245,158,11,.3); border-radius: 12px; padding: 14px; font-size: 13px; color: var(--warning); line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Nav -->
+  <nav class="nav">
+    <button class="nav-btn active" onclick="showScreen('post')" id="nav-post">
+      <span class="icon">📤</span><span>Публикация</span>
+    </button>
+    <button class="nav-btn" onclick="showScreen('status')" id="nav-status">
+      <span class="icon">📊</span><span>Статус</span>
+    </button>
+    <button class="nav-btn" onclick="showScreen('history')" id="nav-history">
+      <span class="icon">📋</span><span>История</span>
+    </button>
+    <button class="nav-btn" onclick="showScreen('settings')" id="nav-settings">
+      <span class="icon">⚙️</span><span>Настройки</span>
+    </button>
+  </nav>
+
+  <!-- POST SCREEN -->
+  <div class="screen active" id="screen-post">
+    <div id="post-blocked" class="connection-warning" style="display:none">
+      ⏳ Ваш аккаунт ожидает подключения администратором. Как только аккаунт будет активирован — публикация станет доступна.
+    </div>
+    <div id="post-form">
+      <div class="card">
+        <div class="card-title">🎬 Загрузить видео</div>
+        <div class="upload-zone" id="upload-zone">
+          <div class="upload-icon">📁</div>
+          <p>Нажмите или перетащите видео</p>
+          <p style="font-size:12px;margin-top:6px">MP4, MOV до 500 МБ</p>
+          <div class="file-name" id="file-name-display" style="display:none"></div>
+        </div>
+        <input type="file" id="video-input" accept="video/*" style="display:none">
+      </div>
+
+      <div class="card">
+        <div class="card-title">✍️ Описание</div>
+        <div class="field">
+          <textarea id="post-content" placeholder="Текст публикации..."></textarea>
+        </div>
+        <div class="field">
+          <label>Заголовок YouTube (опционально)</label>
+          <input type="text" id="youtube-title" placeholder="Заголовок видео для YouTube">
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🌐 Платформы</div>
+        <div class="platforms" id="platforms-list">
+          <div class="loader"><div class="spinner"></div></div>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" id="publish-btn" onclick="publishPost()">
+        Опубликовать
+      </button>
+    </div>
+  </div>
+
+  <!-- STATUS SCREEN -->
+  <div class="screen" id="screen-status">
+    <div class="card">
+      <div class="card-title">👤 Ваш профиль</div>
+      <div id="user-info"><div class="loader"><div class="spinner"></div></div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">🔗 Подключённые платформы</div>
+      <div id="connections-list"><div class="loader"><div class="spinner"></div></div></div>
+    </div>
+  </div>
+
+  <!-- HISTORY SCREEN -->
+  <div class="screen" id="screen-history">
+    <div id="history-list"><div class="loader"><div class="spinner"></div></div></div>
+  </div>
+
+  <!-- SETTINGS SCREEN -->
+  <div class="screen" id="screen-settings">
+    <div class="card">
+      <div class="card-title">📸 Instagram</div>
+      <div class="field"><label>Логин</label><input type="text" id="ig-login" placeholder="@username или email"></div>
+      <div class="field"><label>Пароль</label><input type="password" id="ig-pass" placeholder="Пароль от аккаунта"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">▶️ YouTube</div>
+      <div class="field"><label>Логин (Google email)</label><input type="email" id="yt-login" placeholder="email@gmail.com"></div>
+      <div class="field"><label>Пароль</label><input type="password" id="yt-pass" placeholder="Пароль от Google"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">✈️ Telegram канал</div>
+      <div class="field"><label>Bot Token (от @BotFather)</label><input type="text" id="tg-token" placeholder="123456:ABC-DEF..."></div>
+      <div class="field"><label>Username канала</label><input type="text" id="tg-channel" placeholder="@mychannel"></div>
+      <p style="font-size:12px;color:var(--text2);margin-top:-6px">Бот должен быть администратором канала с правом публикации</p>
+    </div>
+    <button class="btn btn-primary" onclick="saveSettings()">💾 Сохранить данные</button>
+    <p style="font-size:12px;color:var(--text2);text-align:center;margin-top:12px;line-height:1.6">
+      🔒 Данные хранятся в зашифрованном виде (AES-256).<br>Администратор использует их только для подключения ваших аккаунтов к системе.
+    </p>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const tg = window.Telegram?.WebApp;
+tg?.ready();
+tg?.expand();
+
+const state = {
+  token: localStorage.getItem('cp_token'),
+  user: null,
+  connections: [],
+  selectedPlatforms: new Set(),
+  videoFile: null,
+};
+
+const API = '/api';
+
+// ─── Auth ──────────────────────────────────────────────────────────────────
+async function init() {
+  try {
+    if (tg?.initData) {
+      const res = await fetch(`${API}/auth`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-init-data': tg.initData },
+        body: JSON.stringify({}),
+      });
+      const data = await res.json();
+      if (data.token) {
+        state.token = data.token;
+        localStorage.setItem('cp_token', data.token);
+      }
+    }
+    await loadMe();
+    await loadConnections();
+    await loadHistory();
+  } catch (e) {
+    showToast('Ошибка загрузки: ' + e.message, 'error');
+  }
+}
+
+async function apiFetch(path, opts = {}) {
+  const res = await fetch(path, {
+    ...opts,
+    headers: {
+      ...(opts.headers || {}),
+      ...(state.token ? { Authorization: `Bearer ${state.token}` } : {}),
+    },
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || `HTTP ${res.status}`);
+  }
+  return res.json();
+}
+
+// ─── Load user ─────────────────────────────────────────────────────────────
+async function loadMe() {
+  state.user = await apiFetch(`${API}/me`);
+  renderUserInfo();
+  
+  const blocked = state.user.status !== 'ACTIVE';
+  document.getElementById('post-blocked').style.display = blocked ? 'block' : 'none';
+  document.getElementById('post-form').style.display = blocked ? 'none' : 'block';
+
+  // Prefill settings
+  const s = state.user.settings;
+  if (s.instagramLogin) document.getElementById('ig-login').value = s.instagramLogin;
+  if (s.youtubeLogin) document.getElementById('yt-login').value = s.youtubeLogin;
+  if (s.tgChannelUsername) document.getElementById('tg-channel').value = s.tgChannelUsername;
+}
+
+function renderUserInfo() {
+  const u = state.user;
+  const statusClass = u.status.toLowerCase();
+  const statusLabel = { ACTIVE: 'Активен', PENDING: 'Ожидает подключения', SUSPENDED: 'Заблокирован' }[u.status];
+  document.getElementById('user-info').innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <div>
+        <div style="font-weight:600;font-size:16px">${u.displayName}</div>
+        ${u.telegramUsername ? `<div style="color:var(--text2);font-size:13px;margin-top:2px">@${u.telegramUsername}</div>` : ''}
+      </div>
+      <span class="badge ${statusClass}">${statusLabel}</span>
+    </div>
+    <div class="divider"></div>
+    <div style="font-size:13px;color:var(--text2)">
+      ${u.credentialsSaved ? '✅ Данные аккаунтов сохранены' : '⚠️ Данные аккаунтов не введены — перейдите в Настройки'}
+    </div>
+  `;
+}
+
+// ─── Load connections ───────────────────────────────────────────────────────
+async function loadConnections() {
+  try {
+    const data = await apiFetch(`${API}/connections`);
+    state.connections = data.connections || [];
+    renderConnections();
+    renderPlatformsList();
+  } catch (e) {
+    document.getElementById('connections-list').innerHTML = `<p style="color:var(--error);font-size:13px">${e.message}</p>`;
+  }
+}
+
+const PLATFORM_ICONS = { instagram: '📸', youtube: '▶️', telegram: '✈️' };
+const PLATFORM_NAMES = { instagram: 'Instagram', youtube: 'YouTube', telegram: 'Telegram' };
+
+function getPlatformType(platformId) {
+  return platformId.split('-')[0];
+}
+
+function renderConnections() {
+  const el = document.getElementById('connections-list');
+  if (!state.connections.length) {
+    el.innerHTML = `<p style="color:var(--text2);font-size:13px;text-align:center;padding:16px 0">
+      ${state.user?.hasPubloraKey ? '⚠️ Нет подключённых платформ' : '⏳ Аккаунт ещё не активирован администратором'}
+    </p>`;
+    return;
+  }
+  el.innerHTML = state.connections.map(c => {
+    const type = getPlatformType(c.platformId);
+    return `<div class="status-card">
+      <div class="status-icon ok">${PLATFORM_ICONS[type] || '🌐'}</div>
+      <div>
+        <div class="status-title">${PLATFORM_NAMES[type] || type}</div>
+        <div class="status-sub">${c.username || c.displayName || c.platformId}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderPlatformsList() {
+  const el = document.getElementById('platforms-list');
+  if (!state.connections.length) {
+    el.innerHTML = `<p style="color:var(--text2);font-size:13px;text-align:center">Нет доступных платформ</p>`;
+    return;
+  }
+  el.innerHTML = state.connections.map(c => {
+    const type = getPlatformType(c.platformId);
+    const selected = state.selectedPlatforms.has(c.platformId);
+    return `<div class="platform-item ${selected ? 'selected' : ''}" onclick="togglePlatform('${c.platformId}', this)">
+      <span class="platform-icon">${PLATFORM_ICONS[type] || '🌐'}</span>
+      <div class="platform-info">
+        <div class="platform-name">${PLATFORM_NAMES[type] || type}</div>
+        <div class="platform-id">${c.username || c.platformId}</div>
+      </div>
+      <div class="check">${selected ? '✓' : ''}</div>
+    </div>`;
+  }).join('');
+}
+
+function togglePlatform(id, el) {
+  if (state.selectedPlatforms.has(id)) {
+    state.selectedPlatforms.delete(id);
+    el.classList.remove('selected');
+    el.querySelector('.check').textContent = '';
+  } else {
+    state.selectedPlatforms.add(id);
+    el.classList.add('selected');
+    el.querySelector('.check').textContent = '✓';
+  }
+}
+
+// ─── Upload ─────────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  const zone = document.getElementById('upload-zone');
+  const input = document.getElementById('video-input');
+
+  zone.onclick = () => input.click();
+  input.onchange = e => setFile(e.target.files[0]);
+
+  zone.ondragover = e => { e.preventDefault(); zone.classList.add('dragover'); };
+  zone.ondragleave = () => zone.classList.remove('dragover');
+  zone.ondrop = e => {
+    e.preventDefault();
+    zone.classList.remove('dragover');
+    setFile(e.dataTransfer.files[0]);
+  };
+
+  init();
+});
+
+function setFile(file) {
+  if (!file) return;
+  state.videoFile = file;
+  const display = document.getElementById('file-name-display');
+  display.textContent = `📹 ${file.name} (${(file.size / 1024 / 1024).toFixed(1)} МБ)`;
+  display.style.display = 'block';
+}
+
+// ─── Publish ────────────────────────────────────────────────────────────────
+async function publishPost() {
+  if (!state.videoFile) return showToast('Выберите видео', 'error');
+  if (!document.getElementById('post-content').value.trim()) return showToast('Введите описание', 'error');
+  if (state.selectedPlatforms.size === 0) return showToast('Выберите платформы', 'error');
+
+  const btn = document.getElementById('publish-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Публикация...';
+
+  try {
+    const fd = new FormData();
+    fd.append('video', state.videoFile);
+    fd.append('content', document.getElementById('post-content').value.trim());
+    fd.append('platforms', JSON.stringify([...state.selectedPlatforms]));
+    const ytTitle = document.getElementById('youtube-title').value.trim();
+    if (ytTitle) fd.append('youtubeTitle', ytTitle);
+
+    const res = await fetch(`${API}/publish`, {
+      method: 'POST',
+      headers: state.token ? { Authorization: `Bearer ${state.token}` } : {},
+      body: fd,
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+
+    showToast('✅ Публикация запущена!', 'success');
+    document.getElementById('post-content').value = '';
+    document.getElementById('youtube-title').value = '';
+    state.videoFile = null;
+    document.getElementById('file-name-display').style.display = 'none';
+    state.selectedPlatforms.clear();
+    renderPlatformsList();
+    await loadHistory();
+  } catch (e) {
+    showToast(e.message, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Опубликовать';
+  }
+}
+
+// ─── History ────────────────────────────────────────────────────────────────
+async function loadHistory() {
+  try {
+    const data = await apiFetch(`${API}/posts`);
+    renderHistory(data.posts || []);
+  } catch {}
+}
+
+const STATUS_LABELS = { PENDING: '⏳ Ожидает', PUBLISHING: '📡 Публикуется', PUBLISHED: '✅ Опубликован', FAILED: '❌ Ошибка' };
+const STATUS_COLORS = { PENDING: 'var(--text2)', PUBLISHING: 'var(--accent)', PUBLISHED: 'var(--success)', FAILED: 'var(--error)' };
+
+function renderHistory(posts) {
+  const el = document.getElementById('history-list');
+  if (!posts.length) {
+    el.innerHTML = '<div class="loader" style="color:var(--text2)">Постов пока нет</div>';
+    return;
+  }
+  el.innerHTML = posts.map(p => {
+    const date = new Date(p.createdAt).toLocaleString('ru');
+    const color = STATUS_COLORS[p.status] || 'var(--text2)';
+    return `<div class="post-item">
+      <div class="post-meta">
+        <span style="color:${color};font-size:13px;font-weight:600">${STATUS_LABELS[p.status] || p.status}</span>
+        <span style="color:var(--text2);font-size:12px">${date}</span>
+      </div>
+      <div class="post-content">${p.content}</div>
+      <div class="post-platforms">${(p.platforms || []).map(pl => `<span class="post-platform-tag">${PLATFORM_ICONS[getPlatformType(pl)] || ''} ${getPlatformType(pl)}</span>`).join('')}</div>
+      ${p.errorMessage ? `<div style="color:var(--error);font-size:12px;margin-top:6px">⚠️ ${p.errorMessage}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+// ─── Settings ───────────────────────────────────────────────────────────────
+async function saveSettings() {
+  const body = {
+    instagramLogin: document.getElementById('ig-login').value.trim(),
+    instagramPassword: document.getElementById('ig-pass').value,
+    youtubeLogin: document.getElementById('yt-login').value.trim(),
+    youtubePassword: document.getElementById('yt-pass').value,
+    tgBotToken: document.getElementById('tg-token').value.trim(),
+    tgChannelUsername: document.getElementById('tg-channel').value.trim(),
+  };
+  try {
+    await apiFetch(`${API}/settings`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    showToast('✅ Данные сохранены', 'success');
+    // Clear password fields
+    document.getElementById('ig-pass').value = '';
+    document.getElementById('yt-pass').value = '';
+    document.getElementById('tg-token').value = '';
+  } catch (e) {
+    showToast(e.message, 'error');
+  }
+}
+
+// ─── Navigation ─────────────────────────────────────────────────────────────
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(`screen-${name}`)?.classList.add('active');
+  document.getElementById(`nav-${name}`)?.classList.add('active');
+}
+
+// ─── Toast ──────────────────────────────────────────────────────────────────
+function showToast(msg, type = '') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = `toast show ${type}`;
+  setTimeout(() => el.classList.remove('show'), 3000);
+}
+</script>
+</body>
+</html>
